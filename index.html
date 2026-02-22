@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Térkép Kaland - Földrajzi Nevek Helyesírása</title>
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --primary-light: #60ad5e;
+            --primary-dark: #005005;
+            --secondary: #f57c00;
+            --bg: #f1f8e9;
+            --text: #333;
+            --white: #ffffff;
+            --error: #d32f2f;
+            --success: #388e3c;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: var(--primary-dark);
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: var(--white);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        .question-box {
+            margin: 40px 0;
+            padding: 20px;
+            border: 2px dashed var(--primary-light);
+            border-radius: 15px;
+            position: relative;
+        }
+
+        .word-to-solve {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-dark);
+            margin-bottom: 20px;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        button {
+            padding: 15px 25px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            background-color: var(--primary);
+            color: white;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .feedback {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            height: 1.5em;
+        }
+
+        .feedback.correct {
+            color: var(--success);
+        }
+
+        .feedback.wrong {
+            color: var(--error);
+        }
+
+        .next-btn {
+            margin-top: 20px;
+            background-color: var(--secondary);
+        }
+
+        .next-btn:hover {
+            background-color: #e65100;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background-color: #e0e0e0;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        #final-screen {
+            display: none;
+        }
+
+        .trophy {
+            font-size: 5rem;
+            margin-bottom: 20px;
+        }
+
+        @media (min-width: 600px) {
+            .options {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* Level Selection Styles */
+        #level-selection {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .level-card {
+            background: #fff;
+            border: 2px solid var(--primary-light);
+            border-radius: 15px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .level-card:hover {
+            transform: scale(1.02);
+            border-color: var(--secondary);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .level-card h3 {
+            color: var(--primary-dark);
+            margin-bottom: 5px;
+        }
+
+        /* Level 2 (Grouping) Styles */
+        #grouping-section {
+            display: none;
+        }
+
+        .grouping-columns {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .drop-zone {
+            background: #f9f9f9;
+            border: 2px dashed #ccc;
+            border-radius: 15px;
+            min-height: 250px;
+            padding: 15px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .drop-zone.drag-over {
+            background: #e1f5fe;
+            border-color: var(--secondary);
+        }
+
+        .drop-zone h3 {
+            font-size: 1rem;
+            color: var(--primary-dark);
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .draggable-pool {
+            margin-top: 30px;
+            padding: 20px;
+            background: #fff3e0;
+            border-radius: 15px;
+            min-height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .draggable-item {
+            background: var(--primary);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: grab;
+            user-select: none;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s;
+        }
+
+        .draggable-item:active {
+            cursor: grabbing;
+        }
+
+        .draggable-item.dragging {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+
+        .placed-item {
+            background: var(--white);
+            color: var(--text);
+            border: 1px solid var(--primary-light);
+            margin-bottom: 8px;
+            padding: 8px;
+            border-radius: 5px;
+            font-weight: 500;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>🌍 Térkép Kaland</h1>
+        <p>Gyakorold a földrajzi nevek helyesírását!</p>
+    </header>
+
+    <div class="container" id="game-container">
+        <!-- Level Selection Screen -->
+        <div id="level-selection">
+            <h2>Válassz egy szintet!</h2>
+            <div class="level-card" onclick="startLevel(1)">
+                <h3>1. Szint: Kvíz (Helyesírási formák)</h3>
+                <p>Válaszd ki a megadott szó helyes írásmódját!</p>
+            </div>
+            <div class="level-card" onclick="startLevel(2)">
+                <h3>2. Szint: Csoportosítás (Kategóriák)</h3>
+                <p>Húzd a szavakat a megfelelő oszlopba: Egybe, külön vagy kötőjellel?</p>
+            </div>
+        </div>
+
+        <div id="game-content" style="display: none;">
+            <div class="stats">
+                <div>Pontszám: <span id="score">0</span></div>
+                <div>Haladás: <span id="current-question">1</span>/<span id="total-questions">15</span></div>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+
+            <!-- Level 1 Code (Quiz) -->
+            <div id="quiz-section">
+                <div class="question-box">
+                    <p>Hogyan írjuk helyesen?</p>
+                    <div class="word-to-solve" id="word-display">...</div>
+                </div>
+
+                <div class="options" id="options-container">
+                    <!-- Opciók helye -->
+                </div>
+
+                <div class="feedback" id="feedback"></div>
+                <button class="next-btn" id="next-btn" style="display: none;">Következő kérdés ➔</button>
+            </div>
+
+            <!-- Level 2 Code (Grouping) -->
+            <div id="grouping-section">
+                <p style="margin-bottom: 20px; font-weight: bold; color: var(--primary-dark);">Húzd a szavakat a
+                    megfelelő csoportba!</p>
+                <div class="grouping-columns">
+                    <div class="drop-zone" data-category="Egybeírás">
+                        <h3>EGYBEÍRÁS</h3>
+                        <div class="placed-items"></div>
+                    </div>
+                    <div class="drop-zone" data-category="Különírás">
+                        <h3>KÜLÖNÍRÁS</h3>
+                        <div class="placed-items"></div>
+                    </div>
+                    <div class="drop-zone" data-category="Kötőjeles">
+                        <h3>KÖTŐJELES ÍRÁS</h3>
+                        <div class="placed-items"></div>
+                    </div>
+                </div>
+                <div class="draggable-pool" id="draggable-pool">
+                    <!-- Iterative draggable word -->
+                </div>
+                <div class="feedback" id="grouping-feedback"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="final-screen">
+        <div class="trophy">🏆</div>
+        <h2>Gratulálok, Felfedező!</h2>
+        <p>Teljesítetted a küldetést.</p>
+        <div class="stats" style="margin-top: 20px;">
+            <div>Végleges pontszám: <span id="final-score">0</span> / 15</div>
+        </div>
+        <button onclick="location.reload()" style="margin-top: 20px;">Új játék</button>
+    </div>
+
+    <script>
+        const quizData = [
+            { word: "Afrika", options: ["Afrika", "Af-rika", "Af rika"], correct: "Afrika" },
+            { word: "Európa", options: ["Európa", "Eu-rópa", "Eu rópa"], correct: "Európa" },
+            { word: "Magyarország", options: ["Magyarország", "Magyar-ország", "Magyar Ország"], correct: "Magyarország" },
+            { word: "Kisalföld", options: ["Kisalföld", "Kis-Alföld", "Kis alföld"], correct: "Kisalföld" },
+            { word: "Dunántúl", options: ["Dunántúl", "Dunán-túl", "Dunán túl"], correct: "Dunántúl" },
+            { word: "Sátoraljaújhely", options: ["Sátoraljaújhely", "Sátoralja-újhely", "Sátoralja újhely"], correct: "Sátoraljaújhely" },
+            { word: "Tatabánya", options: ["Tatabánya", "Tata-bánya", "Tata bánya"], correct: "Tatabánya" },
+            { word: "Óbuda", options: ["Óbuda", "Ó-Buda", "Ó buda"], correct: "Óbuda" },
+            { word: "Margitsziget", options: ["Margitsziget", "Margit-sziget", "Margit sziget"], correct: ["Margitsziget", "Margit-sziget"], note: "Városrészként egybe, szigetként kötőjeles!" },
+            { word: "Pápakovácsi", options: ["Pápakovácsi", "Pápa-kovácsi", "Pápa kovácsi"], correct: "Pápakovácsi" },
+            { word: "Németbánya", options: ["Németbánya", "Német-bánya", "Német bánya"], correct: "Németbánya" },
+            { word: "Lánchíd", options: ["Lánchíd", "Lánc-híd", "Lánc híd"], correct: "Lánchíd" },
+            { word: "Széchenyi tér", options: ["Széchenyi tér", "Széchenyi-tér", "Széchenyitér"], correct: "Széchenyi tér" },
+            { word: "Rákóczi utca", options: ["Rákóczi utca", "Rákóczi-utca", "Rákócziutca"], correct: "Rákóczi utca" },
+            { word: "Kossuth út", options: ["Kossuth út", "Kossuth-út", "Kossuthút"], correct: "Kossuth út" },
+            { word: "János köz", options: ["János köz", "János-köz", "Jánosköz"], correct: "János köz" },
+            { word: "Táncsics fasor", options: ["Táncsics fasor", "Táncsics-fasor", "Táncsicsfasor"], correct: "Táncsics fasor" },
+            { word: "Petőfi park", options: ["Petőfi park", "Petőfi-park", "Petőfipark"], correct: "Petőfi park" },
+            { word: "Szabadság híd", options: ["Szabadság híd", "Szabadság-híd", "Szabadsághíd"], correct: "Szabadság híd" },
+            { word: "Duna folyó", options: ["Duna folyó", "Duna-folyó", "Dunafolyó"], correct: "Duna folyó" },
+            { word: "Balaton tó", options: ["Balaton tó", "Balaton-tó", "Balatontó"], correct: "Balaton tó" },
+            { word: "Mátra hegység", options: ["Mátra hegység", "Mátra-hegység", "Mátrahegység"], correct: "Mátra hegység" },
+            { word: "déli félteke", options: ["déli félteke", "Déli-félteke", "Délifélteke"], correct: "déli félteke" },
+            { word: "Érsekújvári járás", options: ["Érsekújvári járás", "Érsekújvári-járás", "Érsekújvárijárás"], correct: "Érsekújvári járás" },
+            { word: "Ungvári járás", options: ["Ungvári járás", "Ungvári-járás", "Ungvárijárás"], correct: "Ungvári járás" },
+            { word: "Hunyad megye", options: ["Hunyad megye", "Hunyad-megye", "Hunyadmegye"], correct: "Hunyad megye" },
+            { word: "Kálvin tér", options: ["Kálvin tér", "Kálvin-tér", "Kálvintér"], correct: "Kálvin tér" },
+            { word: "Eperjesi kerület", options: ["Eperjesi kerület", "Eperjesi-kerület", "Eperjesikerület"], correct: "Eperjesi kerület" },
+            { word: "Temesi Bánság", options: ["Temesi Bánság", "Temesi-Bánság", "Temesibánság"], correct: "Temesi Bánság" },
+            { word: "Duna-híd", options: ["Duna-híd", "Duna híd", "Dunahíd"], correct: "Duna-híd" },
+            { word: "Tisza-híd", options: ["Tisza-híd", "Tisza híd", "Tiszahíd"], correct: "Tisza-híd" },
+            { word: "Szuezi-csatorna", options: ["Szuezi-csatorna", "Szuezi csatorna", "Szuezicsatorna"], correct: "Szuezi-csatorna" },
+            { word: "Csendes-óceán", options: ["Csendes-óceán", "Csendes óceán", "Csendesóceán"], correct: "Csendes-óceán" },
+            { word: "Észak-Afrika", options: ["Észak-Afrika", "Észak Afrika", "Északafrika"], correct: "Észak-Afrika" },
+            { word: "Szabolcs-Szatmár-Bereg megye", options: ["Szabolcs-Szatmár-Bereg megye", "Szabolcs Szatmár Bereg megye", "Szabolcsszatmárbereg megye"], correct: "Szabolcs-Szatmár-Bereg megye" }
+        ];
+
+        const groupingData = [
+            // Kontinensek, Országok, Települések, Tájak (Egybe)
+            { display: "AFRIKA", correct: "Afrika", category: "Egybeírás" },
+            { display: "EURÓPA", correct: "Európa", category: "Egybeírás" },
+            { display: "MAGYAR + ORSZÁG", correct: "Magyarország", category: "Egybeírás" },
+            { display: "KIS + ALFÖLD", correct: "Kisalföld", category: "Egybeírás" },
+            { display: "DUNÁN + TÚL", correct: "Dunántúl", category: "Egybeírás" },
+            { display: "SÁTORALJA + ÚJHELY", correct: "Sátoraljaújhely", category: "Egybeírás" },
+            { display: "TATA + BÁNYA", correct: "Tatabánya", category: "Egybeírás" },
+            { display: "ÓBUDA", correct: "Óbuda", category: "Egybeírás" },
+            { display: "MARGITSZIGET", correct: ["Margitsziget", "Margit-sziget"], category: ["Egybeírás", "Kötőjeles"], note: "Városrészként egybe, szigetként kötőjeles!" },
+            { display: "PÁPA + KOVÁCSI", correct: "Pápakovácsi", category: "Egybeírás" },
+            { display: "NÉMET + BÁNYA", correct: "Németbánya", category: "Egybeírás" },
+            { display: "LÁNCHÍD", correct: "Lánchíd", category: "Egybeírás", note: "Kivétel a hidaknál!" },
+            { display: "NAGY + BECSKEREK", correct: "Nagybecskerek", category: "Egybeírás" },
+            { display: "CSALLÓ + KÖZ", correct: "Csallóköz", category: "Egybeírás" },
+            { display: "KIRÁLYFI + SZÁLLÁS", correct: "Királyfiszállás", category: "Egybeírás" },
+            { display: "SZATMÁR + NÉMETI", correct: "Szatmárnémeti", category: "Egybeírás" },
+            { display: "ASZÓ + FŐ", correct: "Aszófő", category: "Egybeírás" },
+
+            // Közterületek és értelmező utótagok (Külön)
+            { display: "SZÉCHENYI + TÉR", correct: "Széchenyi tér", category: "Különírás" },
+            { display: "RÁKÓCZI + UTCA", correct: "Rákóczi utca", category: "Különírás" },
+            { display: "KOSSUTH + ÚT", correct: "Kossuth út", category: "Különírás" },
+            { display: "JÁNOS + KÖZ", correct: "János köz", category: "Különírás" },
+            { display: "TÁNCSICS + FASOR", correct: "Táncsics fasor", category: "Különírás" },
+            { display: "PETŐFI + PARK", correct: "Petőfi park", category: "Különírás" },
+            { display: "SZABADSÁG + HÍD", correct: "Szabadság híd", category: "Különírás" },
+            { display: "DUNA + FOLYÓ", correct: "Duna folyő", category: "Különírás" },
+            { display: "BALATON + TÓ", correct: "Balaton tó", category: "Különírás" },
+            { display: "MÁTRA + HEGYSÉG", correct: "Mátra hegység", category: "Különírás" },
+            { display: "DÉLI + FÉLTEKE", correct: "déli félteke", category: "Különírás" },
+            { display: "ÉRSEKÚJVÁRI + JÁRÁS", correct: "Érsekújvári járás", category: "Különírás" },
+            { display: "UNGVÁRI + JÁRÁS", correct: "Ungvári járás", category: "Különírás" },
+            { display: "HUNYAD + MEGYE", correct: "Hunyad megye", category: "Különírás" },
+            { display: "KÁLVIN + TÉR", correct: "Kálvin tér", category: "Különírás" },
+            { display: "EPERJERI + KERÜLET", correct: "Eperjesi kerület", category: "Különírás" },
+            { display: "TEMESI + BÁNSÁG", correct: "Temesi Bánság", category: "Különírás" },
+
+            // Földrajzi közneves, égtájas és összetett nevek (Kötőjeles)
+            { display: "DUNA + HÍD", correct: "Duna-híd", category: "Kötőjeles" },
+            { display: "TISZA + HÍD", correct: "Tisza-híd", category: "Kötőjeles" },
+            { display: "SZUEZI + CSATORNA", correct: "Szuezi-csatorna", category: "Kötőjeles" },
+            { display: "CSENDES + ÓCEÁN", correct: "Csendes-óceán", category: "Kötőjeles" },
+            { display: "FÖLDKÖZI + TENGER", correct: "Földközi-tenger", category: "Kötőjeles" },
+            { display: "SÁRGA + FOLYÓ", correct: "Sárga-folyó", category: "Kötőjeles" },
+            { display: "MOHÁCSI + SZIGET", correct: "Mohácsi-sziget", category: "Kötőjeles" },
+            { display: "SKANDINÁV + FÉLSZIGET", correct: "Skandináv-félsziget", category: "Kötőjeles" },
+            { display: "BÓDENI + TÓ", correct: "Bódeni-tó", category: "Kötőjeles" },
+            { display: "SZABADSÁG + HEGY", correct: "Szabadság-hegy", category: "Kötőjeles" },
+            { display: "ÉSZAK + AFRIKA", correct: "Észak-Afrika", category: "Kötőjeles" },
+            { display: "NYUGAT + MAGYARORSZÁG", correct: "Nyugat-Magyarország", category: "Kötőjeles" },
+            { display: "DÉL + DUNÁNTÚL", correct: "Dél-Dunántúl", category: "Kötőjeles" },
+            { display: "KELET + ALPOK", correct: "Kelet-Alpok", category: "Kötőjeles" },
+            { display: "SZABOLCS + SZATMÁR + BEREG + MEGYE", correct: "Szabolcs-Szatmár-Bereg megye", category: "Kötőjeles" },
+            { display: "VISEGRÁDI + HEGYSÉG", correct: "Visegrádi-hegység", category: "Kötőjeles" },
+            { display: "MARGIT + SZIGET", correct: "Margit-sziget", category: ["Kötőjeles", "Egybeírás"], note: "Szigetként kötőjeles, városrészként egybeírjuk!" },
+            { display: "GÖRGÉNYI + HAVASOK", correct: "Görgényi-havasok", category: "Kötőjeles" },
+            { display: "GÖMÖRI + MEDENCE", correct: "Gömöri-medence", category: "Kötőjeles" },
+            { display: "UZSOKI + HÁGÓ", correct: "Uzsoki-hágó", category: "Kötőjeles" },
+            { display: "TELECSKAI + DOMBOK", correct: "Telecskai-dombok", category: "Kötőjeles" },
+            { display: "KÁRPÁT + MEDENCE", correct: "Kárpát-medence", category: "Kötőjeles" },
+            { display: "CSÍKI + HAVASOK", correct: "Csíki-havasok", category: "Kötőjeles" }
+        ];
+
+        let currentLevel = 1;
+        let currentQIndex = 0;
+        let score = 0;
+        let answered = false;
+        let gameActiveData = [];
+
+        // Elements
+        const levelSelection = document.getElementById('level-selection');
+        const gameContent = document.getElementById('game-content');
+        const quizSection = document.getElementById('quiz-section');
+        const groupingSection = document.getElementById('grouping-section');
+        const wordDisplay = document.getElementById('word-display');
+        const optionsContainer = document.getElementById('options-container');
+        const feedback = document.getElementById('feedback');
+        const groupingFeedback = document.getElementById('grouping-feedback');
+        const nextBtn = document.getElementById('next-btn');
+        const scoreDisplay = document.getElementById('score');
+        const currentQDisplay = document.getElementById('current-question');
+        const totalQDisplay = document.getElementById('total-questions');
+        const progressFill = document.getElementById('progress-fill');
+        const finalScreen = document.getElementById('final-screen');
+        const draggablePool = document.getElementById('draggable-pool');
+
+        function startLevel(level) {
+            currentLevel = level;
+            currentQIndex = 0;
+            score = 0;
+            scoreDisplay.textContent = score;
+
+            levelSelection.style.display = 'none';
+            gameContent.style.display = 'block';
+
+            if (level === 1) {
+                gameActiveData = quizData.sort(() => Math.random() - 0.5);
+                quizSection.style.display = 'block';
+                groupingSection.style.display = 'none';
+                totalQDisplay.textContent = gameActiveData.length;
+                loadQuestion();
+            } else {
+                gameActiveData = groupingData.sort(() => Math.random() - 0.5);
+                quizSection.style.display = 'none';
+                groupingSection.style.display = 'block';
+                totalQDisplay.textContent = gameActiveData.length;
+                // Reset drop zones
+                document.querySelectorAll('.placed-items').forEach(el => el.innerHTML = '');
+                loadGroupingWord();
+            }
+        }
+
+        // Level 1 Logic
+        function loadQuestion() {
+            answered = false;
+            feedback.textContent = '';
+            feedback.className = 'feedback';
+            nextBtn.style.display = 'none';
+
+            const q = gameActiveData[currentQIndex];
+            // Strip spaces and hyphens for display
+            wordDisplay.textContent = q.word.toUpperCase().replace(/[\s-]/g, '');
+
+            optionsContainer.innerHTML = '';
+            q.options.sort(() => Math.random() - 0.5).forEach(opt => {
+                const btn = document.createElement('button');
+                btn.textContent = opt;
+                btn.onclick = () => checkAnswer(opt, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            currentQDisplay.textContent = currentQIndex + 1;
+            progressFill.style.width = `${((currentQIndex + 1) / gameActiveData.length) * 100}%`;
+        }
+
+        function checkAnswer(selected, btn) {
+            if (answered) return;
+            answered = true;
+
+            const q = gameActiveData[currentQIndex];
+            const allBtns = optionsContainer.querySelectorAll('button');
+
+            const isCorrect = Array.isArray(q.correct) ? q.correct.includes(selected) : selected === q.correct;
+
+            if (isCorrect) {
+                score++;
+                scoreDisplay.textContent = score;
+                feedback.textContent = 'Helyes! ✨';
+                feedback.className = 'feedback correct';
+                btn.style.backgroundColor = 'var(--success)';
+            } else {
+                const primaryCorrect = Array.isArray(q.correct) ? q.correct[0] : q.correct;
+                feedback.textContent = `Helytelen. A helyes: ${primaryCorrect}`;
+                feedback.className = 'feedback wrong';
+                btn.style.backgroundColor = 'var(--error)';
+                allBtns.forEach(b => {
+                    const isBtnCorrect = Array.isArray(q.correct) ? q.correct.includes(b.textContent) : b.textContent === q.correct;
+                    if (isBtnCorrect) b.style.backgroundColor = 'var(--success)';
+                });
+            }
+
+            if (q.note) feedback.textContent += ` (${q.note})`;
+            nextBtn.style.display = 'block';
+        }
+
+        nextBtn.onclick = () => {
+            currentQIndex++;
+            if (currentQIndex < gameActiveData.length) {
+                if (currentLevel === 1) {
+                    loadQuestion();
+                } else {
+                    loadGroupingWord();
+                }
+            } else {
+                showFinal();
+            }
+        };
+
+        // Level 2 Logic
+        function loadGroupingWord() {
+            if (currentQIndex >= gameActiveData.length) {
+                showFinal();
+                return;
+            }
+
+            groupingFeedback.textContent = '';
+            progressFill.style.width = `${((currentQIndex + 1) / gameActiveData.length) * 100}%`;
+            currentQDisplay.textContent = currentQIndex + 1;
+
+            const word = gameActiveData[currentQIndex];
+            draggablePool.innerHTML = `
+                <div class="draggable-item" 
+                     draggable="true" 
+                     id="word-${currentQIndex}"
+                     ondragstart="handleDragStart(event)">
+                    ${word.display}
+                </div>
+            `;
+        }
+
+        function handleDragStart(e) {
+            e.dataTransfer.setData("text/plain", e.target.id);
+            e.target.classList.add('dragging');
+        }
+
+        document.querySelectorAll('.drop-zone').forEach(zone => {
+            zone.ondragenter = (e) => zone.classList.add('drag-over');
+            zone.ondragleave = (e) => zone.classList.remove('drag-over');
+            zone.ondragover = (e) => e.preventDefault(); // Allow drop
+            zone.ondrop = (e) => handleDrop(e);
+        });
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const zone = e.target.closest('.drop-zone');
+            if (!zone) return; // Ensure drop happened on a drop-zone
+            zone.classList.remove('drag-over');
+
+            const wordId = e.dataTransfer.getData("text/plain");
+            const wordEl = document.getElementById(wordId);
+            if (!wordEl) return;
+
+            const category = zone.getAttribute('data-category');
+            const data = gameActiveData[currentQIndex];
+
+            const isCorrectCategory = Array.isArray(data.category) ? data.category.includes(category) : category === data.category;
+
+            if (isCorrectCategory) {
+                score++;
+                scoreDisplay.textContent = score;
+                groupingFeedback.textContent = 'Helyes csoportosítás! 👍';
+                if (data.note) groupingFeedback.textContent += ` (${data.note})`;
+                groupingFeedback.className = 'feedback correct';
+
+                // Add to list
+                const itemsContainer = zone.querySelector('.placed-items');
+                const newItem = document.createElement('div');
+                newItem.className = 'placed-item';
+                newItem.textContent = data.correct;
+                itemsContainer.prepend(newItem);
+
+                wordEl.remove();
+
+                setTimeout(() => {
+                    currentQIndex++;
+                    loadGroupingWord();
+                }, 800);
+            } else {
+                groupingFeedback.textContent = 'Nem jó oszlop, próbáld újra!';
+                groupingFeedback.className = 'feedback wrong';
+                wordEl.classList.remove('dragging');
+            }
+        }
+
+        function showFinal() {
+            gameContent.style.display = 'none';
+            finalScreen.style.display = 'block';
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-score').nextSibling.textContent = ` / ${gameActiveData.length}`;
+        }
+    </script>
+</body>
+
+</html>
